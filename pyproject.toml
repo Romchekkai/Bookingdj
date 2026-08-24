@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "django>=6.1",
+    "djangorestframework>=3.18.0",
 ]
 
 [project.scripts]
@@ -17,3 +18,25 @@ bookingdj = "bookingdj:main"
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv]
+package = false
+
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.6.2",
+    "ruff>=0.16.4",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+exclude = [".venv", "migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]  # ошибки, стиль, неиспользуемые импорты, сортировка импортов
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
