@@ -18,6 +18,7 @@ class Booking(BaseModel):
     date_out = models.DateField()
     total_days = models.PositiveSmallIntegerField(default=0, editable=False)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    total_cost = models.PositiveSmallIntegerField(default=0, editable=False)
 
     def clean(self):
         super().clean()
@@ -25,7 +26,7 @@ class Booking(BaseModel):
             raise ValidationError("Дата выезда должна быть позже даты заезда")
 
     def save(self, *args, **kwargs):
-        self.full_clean()
-        self.total_days = (self.date_out - self.date_in).days
+        self.total_days = (self.date_out - self.date_in).days  # сначала пересчитать
+        self.full_clean(exclude=["total_days"])  # потом валидировать остальное
         super().save(*args, **kwargs)
 

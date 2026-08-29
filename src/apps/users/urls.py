@@ -1,6 +1,7 @@
 from django.urls import path
-from . import views
+
+from .views import GenerateUsersView
 
 urlpatterns = [
-    path('users_page/', views.users_page),
+    path('generate_users/', GenerateUsersView.as_view()),
 ]
