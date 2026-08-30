@@ -1,5 +1,6 @@
 from datetime import datetime
 
+import structlog
 from rest_framework import filters, generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -9,15 +10,19 @@ from apps.booking.models import Booking
 from apps.booking.serializers import BookingSerializer
 from apps.hotels.models import HotelRoom
 
+logger = structlog.get_logger(__name__)
+
 # Create your views here.
 
 class CreateBookingApiView(APIView):
     """Create a new booking"""
     def post(self, request):
+        logger.debug("booking_create_request", data=request.data)
         try:
             date_in = datetime.strptime(request.data.get('date_in'), "%Y-%m-%d").date()
             date_out = datetime.strptime(request.data.get('date_out'), "%Y-%m-%d").date()
         except (TypeError, ValueError) as e:
+            logger.warning("booking_invalid_date_format", error=str(e))
             return Response(
                 {"detail": f"Некорректный формат даты: {e}"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -27,6 +32,7 @@ class CreateBookingApiView(APIView):
         room_ids = request.data.get('room_ids')
 
         if not user_id or not room_ids:
+            logger.warning("booking_missing_required_fields", user_id=user_id, room_ids=room_ids)
             return Response(
                 {"detail": "user_id и room_ids обязательны"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -34,6 +40,7 @@ class CreateBookingApiView(APIView):
 
         existing_rooms = HotelRoom.objects.filter(id__in=room_ids)
         if existing_rooms.count() != len(room_ids):
+            logger.warning("booking_invalid_room_ids", room_ids=room_ids)
             return Response(
                 {"detail": "Один или несколько room_ids не существуют"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -52,14 +59,21 @@ class CreateBookingApiView(APIView):
         total_days = (date_out - date_in).days
         total_cost = get_total_cost_booking(room_ids, total_days)
 
-        created_booking = Booking.objects.create(
-            user_id=user_id,
-            date_in=date_in,
-            date_out=date_out,
-            total_cost=total_cost,
-        )
-        created_booking.rooms.add(*room_ids)
-
+        try:
+            created_booking = Booking.objects.create(
+                user_id=user_id,
+                date_in=date_in,
+                date_out=date_out,
+                total_cost=total_cost,
+            )
+            created_booking.rooms.add(*room_ids)
+        except Exception as e:
+            logger.critical("booking_creation_failed", error=str(e), exc_info=True)
+            return Response(
+                {"detail": "Внутренняя ошибка сервера"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        logger.info("booking_created", booking_id=str(created_booking.id), total_cost=total_cost)
         return Response(BookingSerializer(created_booking).data, status=status.HTTP_201_CREATED)
 
 class DeleteBookingApiView(generics.DestroyAPIView):
@@ -80,7 +94,13 @@ class BookingListApiView(generics.ListAPIView):
     ordering_fields = ('created_at',)
     ordering = ('created_at',)
 
+class BookingListByRoomApiView(generics.ListAPIView):
+    """List all bookings for a specific hotel room, sorted by date_in"""
+    serializer_class = BookingSerializer
 
+    def get_queryset(self):
+        room_id = self.kwargs['room_id']
+        return Booking.objects.filter(rooms__id=room_id).order_by('date_in')
 
 
 

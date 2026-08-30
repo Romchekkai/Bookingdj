@@ -1,6 +1,6 @@
 import random
 
-from apps.hotels.models import RoomType
+from apps.hotels.models import HotelRoom
 
 
 def generate_room_type_list():
@@ -30,17 +30,20 @@ def generate_room_type_list():
     return room_type_list
 
 
-def generate_rooms_list(room_types:list, count: int = 5) -> list[dict]:
+def generate_rooms_list(room_types, count):
+    existing_numbers = set(HotelRoom.objects.values_list('number', flat=True))
     rooms = []
-    for i in range(count):
-        rooms.append(
-            {
-                "number": random.randint(100, 999),
-                "room_type": random.choice(room_types),
-                "cost_per_night": random.randint(1500, 10000),
-                "is_available": True,
-                "photo": "",
-            }
-        )
-
+    number = 100
+    while len(rooms) < count:
+        number += 1
+        if number in existing_numbers:
+            continue
+        rooms.append({
+            "number": number,
+            "room_type": random.choice(room_types),
+            "cost_per_night": random.randint(1500, 10000),
+            "is_available": random.choice([True, False]),
+            "photo": "",
+        })
+        existing_numbers.add(number)
     return rooms

@@ -18,7 +18,7 @@ class Booking(BaseModel):
     date_out = models.DateField()
     total_days = models.PositiveSmallIntegerField(default=0, editable=False)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
-    total_cost = models.PositiveSmallIntegerField(default=0, editable=False)
+    total_cost = models.PositiveIntegerField(default=0, editable=False)
 
     def clean(self):
         super().clean()

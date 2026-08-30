@@ -1,0 +1,46 @@
+# --- Секреты и окружение ---
+.env
+
+# --- Git ---
+.git/
+.gitignore
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.so
+
+# --- Виртуальное окружение
+.venv/
+venv/
+env/
+
+# --- Django локальные артефакты ---
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+static_root/
+
+# --- Логи ---
+logs/
+*.log
+
+# --- Тесты и покрытие ---
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.cache/
+
+# --- IDE ---
+.idea/
+.vscode/
+
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# --- Документация / прочее, не нужное для сборки ---
+README.md
