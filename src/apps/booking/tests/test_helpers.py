@@ -52,6 +52,22 @@ class TestIsReserved:
 
         assert reserved is False
 
+    def test_multiple_rooms_partially_occupied(self):
+        user = UserFactory()
+        room_a = HotelRoomFactory()
+        room_b = HotelRoomFactory()
+        booking = Booking.objects.create(
+            user=user, date_in=date(2026, 9, 10), date_out=date(2026, 9, 15)
+        )
+        booking.rooms.add(room_a) 
+
+        reserved, occupied = is_reserved(
+            [str(room_a.id), str(room_b.id)], date(2026, 9, 10), date(2026, 9, 15)
+        )
+
+        assert reserved is True
+        assert occupied == {str(room_a.id)}
+
     def test_ignores_bookings_for_other_rooms(self):
         user = UserFactory()
         room_a = HotelRoomFactory()
@@ -87,3 +103,11 @@ class TestGetTotalCostBooking:
         total = get_total_cost_booking([str(room.id)], total_days=0)
 
         assert total == 0
+
+    def test_get_total_cost_ignores_nonexistent_room(self):
+        room = HotelRoomFactory(cost_per_night=3000)
+        fake_id = "00000000-0000-0000-0000-000000000000"
+
+        total = get_total_cost_booking([str(room.id), fake_id], total_days=2)
+
+        assert total == 6000

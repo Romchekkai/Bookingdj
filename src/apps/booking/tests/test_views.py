@@ -13,14 +13,14 @@ pytestmark = pytest.mark.django_db
 class TestCreateBookingApiView:
     def test_create_booking_success(self, api_client):
         user = UserFactory()
-        room = HotelRoomFactory(cost_per_night=3000)
+        room = HotelRoomFactory(cost_per_night=3000, number=101)
         url = reverse('create_booking')
 
         response = api_client.post(url, {
             "user_id": str(user.id),
             "date_in": "2026-09-10",
             "date_out": "2026-09-15",
-            "room_ids": [str(room.id)],
+            "room_numbers": [101],
         }, format='json')
 
         assert response.status_code == 201
@@ -31,14 +31,14 @@ class TestCreateBookingApiView:
 
     def test_create_booking_invalid_date_format(self, api_client):
         user = UserFactory()
-        room = HotelRoomFactory()
+        room = HotelRoomFactory(number=102)
         url = reverse('create_booking')
 
         response = api_client.post(url, {
             "user_id": str(user.id),
             "date_in": "10-09-2026",
             "date_out": "2026-09-15",
-            "room_ids": [str(room.id)],
+            "room_numbers": [102],
         }, format='json')
 
         assert response.status_code == 400
@@ -53,16 +53,15 @@ class TestCreateBookingApiView:
 
         assert response.status_code == 400
 
-    def test_create_booking_nonexistent_room(self, api_client):
+    def test_create_booking_nonexistent_room_number(self, api_client):
         user = UserFactory()
         url = reverse('create_booking')
-        fake_room_id = "00000000-0000-0000-0000-000000000000"
 
         response = api_client.post(url, {
             "user_id": str(user.id),
             "date_in": "2026-09-10",
             "date_out": "2026-09-15",
-            "room_ids": [fake_room_id],
+            "room_numbers": [999999],  # заведомо несуществующий номер
         }, format='json')
 
         assert response.status_code == 400
@@ -70,26 +69,26 @@ class TestCreateBookingApiView:
 
     def test_create_booking_rejects_occupied_room(self, api_client):
         user = UserFactory()
-        room = HotelRoomFactory()
+        room = HotelRoomFactory(number=103)
         url = reverse('create_booking')
 
         api_client.post(url, {
             "user_id": str(user.id),
             "date_in": "2026-09-10",
             "date_out": "2026-09-15",
-            "room_ids": [str(room.id)],
+            "room_numbers": [103],
         }, format='json')
 
         response = api_client.post(url, {
             "user_id": str(user.id),
             "date_in": "2026-09-12",
             "date_out": "2026-09-18",
-            "room_ids": [str(room.id)],
+            "room_numbers": [103],
         }, format='json')
 
         assert response.status_code == 400
         assert response.data['status'] == 'reserved'
-        assert str(room.id) in response.data['reserved_rooms']
+        assert 103 in response.data['reserved_rooms']
 
 
 class TestDeleteBookingApiView:
@@ -145,11 +144,11 @@ class TestBookingListApiView:
 class TestBookingListByRoomApiView:
     def test_list_bookings_by_room(self, api_client):
         user = UserFactory()
-        room = HotelRoomFactory()
+        room = HotelRoomFactory(number=101)
         booking = Booking.objects.create(user=user, date_in=date(2026, 9, 10), date_out=date(2026, 9, 15))
         booking.rooms.add(room)
 
-        url = reverse('booking_list_by_room', kwargs={'room_id': room.id})
+        url = reverse('booking_list_by_room', kwargs={'room_number': 101})
         response = api_client.get(url)
 
         assert response.status_code == 200
@@ -158,14 +157,14 @@ class TestBookingListByRoomApiView:
 
     def test_list_bookings_sorted_by_date_in(self, api_client):
         user = UserFactory()
-        room = HotelRoomFactory()
+        room = HotelRoomFactory(number=102)
 
         booking_later = Booking.objects.create(user=user, date_in=date(2026, 10, 1), date_out=date(2026, 10, 5))
         booking_later.rooms.add(room)
         booking_earlier = Booking.objects.create(user=user, date_in=date(2026, 9, 1), date_out=date(2026, 9, 5))
         booking_earlier.rooms.add(room)
 
-        url = reverse('booking_list_by_room', kwargs={'room_id': room.id})
+        url = reverse('booking_list_by_room', kwargs={'room_number': 102})
         response = api_client.get(url)
 
         dates = [item['date_in'] for item in response.data]
@@ -173,20 +172,19 @@ class TestBookingListByRoomApiView:
 
     def test_ignores_bookings_for_other_rooms(self, api_client):
         user = UserFactory()
-        room_a = HotelRoomFactory()
-        room_b = HotelRoomFactory()
+        room_a = HotelRoomFactory(number=103)
+        room_b = HotelRoomFactory(number=104)
         booking = Booking.objects.create(user=user, date_in=date(2026, 9, 10), date_out=date(2026, 9, 15))
         booking.rooms.add(room_a)
 
-        url = reverse('booking_list_by_room', kwargs={'room_id': room_b.id})
+        url = reverse('booking_list_by_room', kwargs={'room_number': 104})
         response = api_client.get(url)
 
         assert response.status_code == 200
         assert len(response.data) == 0
 
     def test_nonexistent_room_returns_empty_list(self, api_client):
-        fake_room_id = "00000000-0000-0000-0000-000000000000"
-        url = reverse('booking_list_by_room', kwargs={'room_id': fake_room_id})
+        url = reverse('booking_list_by_room', kwargs={'room_number': 999999})
 
         response = api_client.get(url)
 

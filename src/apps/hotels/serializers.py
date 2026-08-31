@@ -11,6 +11,10 @@ class RoomTypesSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class HotelRoomSerializer(serializers.ModelSerializer):
+    room_type = serializers.SlugRelatedField(
+        slug_field="type_id",
+        queryset=RoomType.objects.all(),
+    )
     class Meta:
         model = HotelRoom
         fields = '__all__'
@@ -22,11 +26,5 @@ class HotelRoomSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(f"Номер отеля с number={value} уже существует.")
         return value
 
-    def validate_room_type(self, value):
-        """To check the validity of room_type"""
-        if not RoomType.objects.filter(id=value.id).exists():
-            logger.warning("hotel_room_invalid_room_type", room_type_id=str(value.id))
-            raise serializers.ValidationError(f"Тип комнаты с id={value.id} не существует.")
-        return value
 
 

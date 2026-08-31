@@ -16,6 +16,7 @@ logger = structlog.get_logger(__name__)
 
 class CreateBookingApiView(APIView):
     """Create a new booking"""
+
     def post(self, request):
         logger.debug("booking_create_request", data=request.data)
         try:
@@ -29,29 +30,32 @@ class CreateBookingApiView(APIView):
             )
 
         user_id = request.data.get('user_id')
-        room_ids = request.data.get('room_ids')
+        room_numbers = request.data.get('room_numbers')
 
-        if not user_id or not room_ids:
-            logger.warning("booking_missing_required_fields", user_id=user_id, room_ids=room_ids)
+        if not user_id or not room_numbers:
+            logger.warning("booking_missing_required_fields", user_id=user_id, room_numbers=room_numbers)
             return Response(
-                {"detail": "user_id и room_ids обязательны"},
+                {"detail": "user_id и room_numbers обязательны"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        existing_rooms = HotelRoom.objects.filter(id__in=room_ids)
-        if existing_rooms.count() != len(room_ids):
-            logger.warning("booking_invalid_room_ids", room_ids=room_ids)
+        existing_rooms = HotelRoom.objects.filter(number__in=room_numbers)
+        if existing_rooms.count() != len(set(room_numbers)):
+            logger.warning("booking_invalid_room_numbers", room_numbers=room_numbers)
             return Response(
-                {"detail": "Один или несколько room_ids не существуют"},
+                {"detail": "Один или несколько room_numbers не существуют"},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+        room_ids = list(existing_rooms.values_list('id', flat=True))
 
         reserved, reserved_rooms = is_reserved(room_ids, date_in, date_out)
         if reserved:
+            reserved_numbers = HotelRoom.objects.filter(id__in=reserved_rooms).values_list('number', flat=True)
             return Response(
                 {
                     "status": "reserved",
-                    "reserved_rooms": list(reserved_rooms),
+                    "reserved_rooms": list(reserved_numbers),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -73,6 +77,7 @@ class CreateBookingApiView(APIView):
                 {"detail": "Внутренняя ошибка сервера"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
         logger.info("booking_created", booking_id=str(created_booking.id), total_cost=total_cost)
         return Response(BookingSerializer(created_booking).data, status=status.HTTP_201_CREATED)
 
@@ -99,8 +104,8 @@ class BookingListByRoomApiView(generics.ListAPIView):
     serializer_class = BookingSerializer
 
     def get_queryset(self):
-        room_id = self.kwargs['room_id']
-        return Booking.objects.filter(rooms__id=room_id).order_by('date_in')
+        room_number = self.kwargs['room_number']
+        return Booking.objects.filter(rooms__number=room_number).order_by('date_in')
 
 
 
@@ -128,7 +133,6 @@ def is_reserved(ids: list, date_in, date_out) -> tuple[bool, set]:
 
     return True, reserved_room_ids
 def get_total_cost_booking(ids: list, total_days: int) -> int:
-    """Get total cost of booking"""
     """Calculate total cost of booking"""
     rooms = HotelRoom.objects.filter(id__in=ids)
     return sum(room.cost_per_night * total_days for room in rooms)

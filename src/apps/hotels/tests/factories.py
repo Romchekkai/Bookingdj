@@ -7,6 +7,7 @@ class RoomTypeFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = RoomType
 
+    type_id = factory.Sequence(lambda n: n + 1)
     name = factory.Sequence(lambda n: f"Тип {n}")
     bed_numbers = 2
 

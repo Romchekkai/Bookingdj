@@ -11,7 +11,7 @@ class TestHotelRoomSerializer:
         room_type = RoomTypeFactory()
         data = {
             "number": 101,
-            "room_type": str(room_type.id),
+            "room_type": room_type.type_id,
             "cost_per_night": 3000,
             "is_available": True,
             "photo": "",
@@ -25,8 +25,8 @@ class TestHotelRoomSerializer:
         existing_room = HotelRoomFactory(number=101)
         room_type = RoomTypeFactory()
         data = {
-            "number": 101,  # дубликат
-            "room_type": str(room_type.id),
+            "number": 101,
+            "room_type": room_type.type_id,
             "cost_per_night": 3000,
         }
 
@@ -37,7 +37,7 @@ class TestHotelRoomSerializer:
         assert "уже существует" in str(serializer.errors["number"][0])
 
     def test_nonexistent_room_type_is_rejected(self):
-        fake_room_type_id = "00000000-0000-0000-0000-000000000000"
+        fake_room_type_id = 5000
         data = {
             "number": 202,
             "room_type": fake_room_type_id,
@@ -54,7 +54,7 @@ class TestHotelRoomSerializer:
         room_type = RoomTypeFactory()
         data = {
             "number": 102,  # другой номер — не конфликтует
-            "room_type": str(room_type.id),
+            "room_type": room_type.type_id,
             "cost_per_night": 3000,
         }
 

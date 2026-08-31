@@ -15,7 +15,7 @@ class TestCreateHotelRoomApiView:
             url,
             {
                 "number": 12,
-                "room_type": str(room_type.id),
+                "room_type": room_type.type_id,
                 "cost_per_night": 1000,
                 "is_available": True,
                 "photo": "",
@@ -30,7 +30,7 @@ class TestCreateHotelRoomApiView:
         assert hotel.number == 12
 
     def test_create_hotel_room_invalid_room_type(self, api_client):
-        room_type = "g100012"
+        room_type = 1000
         url = reverse("room_create")
 
         response = api_client.post(
@@ -49,13 +49,14 @@ class TestCreateHotelRoomApiView:
 
     def test_create_hotel_room_missing_required_fields(self, api_client):
         url = reverse('room_create')
+        room_type = RoomTypeFactory.create()
 
         response = api_client.post(
             url,
             {
+                "room_type": room_type.type_id,
                 "cost_per_night": 1000,
                 "is_available": True,
-                "photo": "",
             },
             format="json",
         )
@@ -63,7 +64,7 @@ class TestCreateHotelRoomApiView:
         assert response.status_code == 400
 
 class TestDeleteHotelRoomApiView:
-    def test_delete_booking_success(self, api_client):
+    def test_delete_hotel_room_success(self, api_client):
         room_type = RoomTypeFactory.create()
         room =  HotelRoom.objects.create(number=12,
                                          room_type=room_type,
@@ -112,7 +113,7 @@ class TestHotelRoomListApiView:
             photo="",
         )
         room2 = HotelRoom.objects.create(
-            number=12,
+            number=121,
             room_type=room_type,
             cost_per_night=1000,
             is_available=True,
