@@ -1,0 +1,56 @@
+[project]
+name = "bookingdj"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "smartiqa", email = "info@smartiqa.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.1",
+    "djangorestframework>=3.18.0",
+    "factory-boy>=3.3.3",
+    "faker>=40.37.0",
+    "pip>=26.2.1",
+    "psycopg2-binary>=2.9.12",
+    "pytest>=9.1.1",
+    "python-decouple>=3.8",
+    "structlog>=26.1.0",
+    "typing>=3.10.0.0",
+]
+
+[project.scripts]
+bookingdj = "bookingdj:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+package = false
+
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.6.2",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.16.4",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+exclude = [".venv", "migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]  # ошибки, стиль, неиспользуемые импорты, сортировка импортов
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
